@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>遗传式角色生成</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="static/styles.css">
+</head>
+<body>
+  <header class="app-shell">
+    <div>
+      <h1>遗传式角色生成</h1>
+      <div class="meta-line" id="serverStatus">连接中</div>
+    </div>
+    <nav class="tabs" aria-label="主导航">
+      <button class="tab-button is-active" data-tab="generate">生成</button>
+      <button class="tab-button" data-tab="settings">设置</button>
+      <button class="tab-button" data-tab="history">历史</button>
+    </nav>
+  </header>
+
+  <main class="main-shell">
+    <section class="tab-panel is-active" id="tab-generate" aria-labelledby="生成">
+      <div class="workspace-grid">
+        <section class="panel session-panel">
+          <div class="panel-head">
+            <h2>会话</h2>
+            <span class="pill" id="sessionStatus">未创建</span>
+          </div>
+          <div class="form-grid">
+            <label>
+              <span>会话名</span>
+              <input id="sessionName" type="text" autocomplete="off" placeholder="新角色链">
+            </label>
+            <div class="button-row">
+              <button class="primary" id="createSessionBtn" type="button">新建</button>
+              <button id="generateBtn" type="button">生成 3 张</button>
+            </div>
+          </div>
+          <dl class="info-grid">
+            <div>
+              <dt>ID</dt>
+              <dd id="sessionId">-</dd>
+            </div>
+            <div>
+              <dt>轮次</dt>
+              <dd id="roundCount">0</dd>
+            </div>
+            <div>
+              <dt>更新时间</dt>
+              <dd id="updatedAt">-</dd>
+            </div>
+          </dl>
+          <div class="notice" id="generateStatus"></div>
+        </section>
+
+        <section class="panel candidates-panel">
+          <div class="panel-head">
+            <h2>候选图</h2>
+            <button id="refreshSessionBtn" type="button">刷新</button>
+          </div>
+          <div class="candidate-grid" id="candidateGrid"></div>
+        </section>
+      </div>
+
+      <section class="panel detail-panel">
+        <div class="panel-head">
+          <h2>当前基因</h2>
+          <span class="pill" id="focusCandidate">-</span>
+        </div>
+        <div class="gene-grid" id="geneGrid"></div>
+        <details class="prompt-box" id="promptDetails">
+          <summary>生成提示词</summary>
+          <pre id="promptText"></pre>
+        </details>
+      </section>
+    </section>
+
+    <section class="tab-panel" id="tab-settings" aria-labelledby="设置">
+      <section class="panel settings-actions">
+        <div class="panel-head">
+          <h2>设置</h2>
+          <div class="button-row">
+            <button id="saveConfigBtn" class="primary" type="button">保存</button>
+            <button id="testLlmBtn" type="button">测试 LLM</button>
+            <button id="testImageBtn" type="button">测试生图</button>
+            <button id="exportConfigBtn" type="button">导出 JSON</button>
+            <button id="importConfigBtn" type="button">导入 JSON</button>
+            <input id="importConfigFile" type="file" accept="application/json,.json" hidden>
+          </div>
+        </div>
+        <div class="notice" id="configStatus"></div>
+      </section>
+
+      <section class="panel">
+        <h2>LLM</h2>
+        <div class="settings-grid">
+          <label>
+            <span>API Key（环境变量）</span>
+            <input id="llmApiKey" type="password" autocomplete="new-password" disabled>
+          </label>
+          <label>
+            <span>Base URL</span>
+            <input id="llmBaseUrl" type="url">
+          </label>
+          <label>
+            <span>Model</span>
+            <input id="llmModel" type="text">
+          </label>
+          <label>
+            <span>连接超时</span>
+            <input id="llmConnectTimeout" type="number" min="1" step="1">
+          </label>
+          <label>
+            <span>读取超时</span>
+            <input id="llmReadTimeout" type="number" min="1" step="1">
+          </label>
+          <label>
+            <span>重试次数</span>
+            <input id="llmMaxRetries" type="number" min="0" step="1">
+          </label>
+          <label>
+            <span>退避秒数</span>
+            <input id="llmRetryDelay" type="number" min="0" step="1">
+          </label>
+          <label class="wide">
+            <span>System Prompt</span>
+            <textarea id="llmSystemPrompt" rows="3"></textarea>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>生图 API</h2>
+        <div class="settings-grid">
+          <label>
+            <span>API Key（环境变量）</span>
+            <input id="imageApiKey" type="password" autocomplete="new-password" disabled>
+          </label>
+          <label>
+            <span>Yunwu Host</span>
+            <input id="imageHost" type="url">
+          </label>
+          <label>
+            <span>Model</span>
+            <input id="imageModel" type="text">
+          </label>
+          <label>
+            <span>超时秒数</span>
+            <input id="imageTimeout" type="number" min="1" step="1">
+          </label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>提示词模板</h2>
+        <textarea id="promptTemplate" class="code-textarea" rows="12"></textarea>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>字段库</h2>
+          <button id="addFieldGroupBtn" type="button">新增维度</button>
+        </div>
+        <div class="field-table" id="fieldGroupRows"></div>
+      </section>
+
+      <section class="panel split-panels">
+        <div>
+          <h2>遗传规则 JSON</h2>
+          <textarea id="geneticRulesJson" class="code-textarea" rows="14"></textarea>
+        </div>
+        <div>
+          <h2>示例 JSON</h2>
+          <textarea id="promptExamplesJson" class="code-textarea" rows="14"></textarea>
+        </div>
+      </section>
+    </section>
+
+    <section class="tab-panel" id="tab-history" aria-labelledby="历史">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>历史</h2>
+          <button id="refreshHistoryBtn" type="button">刷新</button>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </section>
+    </section>
+  </main>
+
+  <script src="static/app.js" defer></script>
+</body>
+</html>
